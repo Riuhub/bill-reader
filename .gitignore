@@ -1,0 +1,7 @@
+.venv/
+.env
+submissions.txt
+__pycache__/
+samples/*
+!samples/.gitkeep
+results_*.json

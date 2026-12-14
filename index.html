@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Ανάγνωση λογαριασμού</title>
+</head>
+
+<body>
+    <h1>Ανάγνωση λογαριασμού ρεύματος</h1>
+
+    <!-- Επιλογή αρχείου: PDF, JPG ή PNG -->
+    <input type="file" id="file" accept=".pdf, .jpg, .jpeg, .png">
+    <button onclick="readBill()">Ανάγνωση λογαριασμού</button>
+    <p id="status"></p>
+
+    <!-- Η φόρμα που συμπληρώνεται μόνη της και ο χρήστης μπορεί να διορθώσει -->
+    <h2>Έλεγχος στοιχείων</h2>
+    <p>Ονοματεπώνυμο: <input type="text" id="fullName"></p>
+    <p>Διεύθυνση: <input type="text" id="address"></p>
+    <p>ΤΚ: <input type="text" id="postalCode"></p>
+    <p>Πόλη / Περιοχή: <input type="text" id="city"></p>
+    <p>Αριθμός παροχής: <input type="text" id="supplyNumber"></p>
+    <button onclick="submitBill()">Υποβολή</button>
+
+    <script>
+
+        // Στέλνει το αρχείο στον server και γεμίζει τα πεδία με την απάντηση
+        async function readBill() {
+            const file = document.getElementById("file").files[0];
+            const status = document.getElementById("status");
+
+            // Αν δεν έχει επιλεγεί αρχείο, σταματάμε
+            if (!file) {
+                status.textContent = "Επίλεξε πρώτα ένα αρχείο";
+                return;
+            }
+
+            status.textContent = "Ανάγνωση...";
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const response = await fetch("/extract", {method: "POST", body: formData});
+
+            if (!response.ok) {
+                status.textContent = "Κάτι πήγε στραβά";
+                return;
+            }
+
+            // Βάζουμε κάθε τιμή στο αντίστοιχο πεδίο (αν λείπει, μένει κενό)
+            const fields = await response.json();
+            document.getElementById("fullName").value = fields.fullName || "";
+            document.getElementById("address").value = fields.address || "";
+            document.getElementById("postalCode").value = fields.postalCode || "";
+            document.getElementById("city").value = fields.city || "";
+            document.getElementById("supplyNumber").value = fields.supplyNumber || "";
+
+            status.textContent = "Έλεγξε τα στοιχεία και διόρθωσε ό,τι χρειάζεται";
+        }
+
+        // Στέλνει τα στοιχεία που υπάρχουν τώρα στα πεδία (μαζί με τις διορθώσεις του χρήστη)
+        async function submitBill() {
+            const status = document.getElementById("status");
+
+            const bill = {
+                fullName: document.getElementById("fullName").value,
+                address: document.getElementById("address").value,
+                postalCode: document.getElementById("postalCode").value,
+                city: document.getElementById("city").value,
+                supplyNumber: document.getElementById("supplyNumber").value
+            };
+
+            // Η κλήση προς τον server (η διεύθυνση /submit είναι στο app.py)
+            const response = await fetch("/submit", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(bill),
+            });
+
+            if (response.ok) {
+                status.textContent = "Υποβλήθηκε";
+            } else {
+                status.textContent = "Κάτι πήγε στραβά";
+            }
+        }
+    </script>
+</body>
+
+</html>
